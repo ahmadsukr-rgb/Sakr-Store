@@ -5,7 +5,18 @@
     "price": 25.00,
     "description": "A high-quality, 100% cotton t-shirt.",
     "image": "images/tshirt.jpg",
-    "category": "Apparel"
+    "images": {
+      "primary": "images/tshirt.jpg",
+      "gallery": [
+        "images/mockup.jpg",
+        "images/mockup.jpg"
+      ]
+    },
+    "category": "Apparel",
+    "discount": true,
+    "discountedPrice": 19.99,
+    "stock": 5,
+    "isNew": true
   },
   {
     "id": 2,
@@ -13,14 +24,416 @@
     "price": 15.50,
     "description": "A stylish ceramic mug with a matte finish.",
     "image": "images/mug.jpg",
-    "category": "Home Goods"
+    "images": {
+      "primary": "images/mug.jpg",
+      "gallery": [
+        "images/mockup.jpg",
+        "images/mockup.jpg"
+      ]
+    },
+    "category": "Home Goods",
+    "discount": false,
+    "discountedPrice": 15.50,
+    "stock": 5,
+    "isNew": false
   },
   {
     "id": 3,
-    "name": "Canvas Tote Bag",
+    "name": "حقيبة توت كبيرة من كانفاس القطنية الثقيلة",
     "price": 19.99,
-    "description": "A durable and spacious tote bag.",
+    "description": "حقيبة توت كبيرة متعددة الاستخدامات مصنوعة من قماش القطن الثقيل، مثالية للتسوق أو الاستخدام اليومي.",
     "image": "images/tote.jpg",
-    "category": "Accessories"
+    "images": {
+      "primary": "images/tote.jpg",
+      "gallery": [
+        "images/mockup.jpg",
+        "images/mockup.jpg"
+      ]
+    },
+    "category": "Accessories",
+    "discount": true,
+    "discountedPrice": 14.99,
+    "stock": 10,
+    "isNew": true
+  },
+  {
+    "id": 4,
+    "name": "Mockup Product 1",
+    "price": 10.00,
+    "description": "This is a description for Mockup Product 1.",
+    "image": "images/mockup.jpg",
+    "images": {
+      "primary": "images/mockup.jpg",
+      "gallery": [
+        "images/mockup.jpg",
+        "images/mockup.jpg"
+      ]
+    },
+    "category": "Apparel",
+    "discount": false,
+    "discountedPrice": 10.00,
+    "stock": 15,
+    "isNew": false
+  },
+  {
+    "id": 5,
+    "name": "Mockup Product 2",
+    "price": 20.00,
+    "description": "This is a description for Mockup Product 2.",
+    "image": "images/mockup.jpg",
+    "images": {
+      "primary": "images/mockup.jpg",
+      "gallery": [
+        "images/mockup.jpg",
+        "images/mockup.jpg"
+      ]
+    },
+    "category": "Home Goods",
+    "discount": true,
+    "discountedPrice": 16.00,
+    "stock": 8,
+    "isNew": true
+  },
+  {
+    "id": 6,
+    "name": "Mockup Product 3",
+    "price": 30.00,
+    "description": "This is a description for Mockup Product 3.",
+    "image": "images/mockup.jpg",
+    "images": {
+      "primary": "images/mockup.jpg",
+      "gallery": [
+        "images/mockup.jpg",
+        "images/mockup.jpg"
+      ]
+    },
+    "category": "Accessories",
+    "discount": false,
+    "discountedPrice": 30.00,
+    "stock": 3,
+    "isNew": false
+  },
+  {
+    "id": 7,
+    "name": "Mockup Product 4",
+    "price": 40.00,
+    "description": "This is a description for Mockup Product 4.",
+    "image": "images/mockup.jpg",
+    "images": {
+      "primary": "images/mockup.jpg",
+      "gallery": [
+        "images/mockup.jpg",
+        "images/mockup.jpg"
+      ]
+    },
+    "category": "Electronics",
+    "discount": true,
+    "discountedPrice": 34.99,
+    "stock": 50,
+    "isNew": true
+  },
+  {
+    "id": 8,
+    "name": "Mockup Product 5",
+    "price": 50.00,
+    "description": "This is a description for Mockup Product 5.",
+    "image": "images/mockup.jpg",
+    "images": {
+      "primary": "images/mockup.jpg",
+      "gallery": [
+        "images/mockup.jpg",
+        "images/mockup.jpg"
+      ]
+    },
+    "category": "Books",
+    "discount": false,
+    "discountedPrice": 50.00,
+    "stock": 12,
+    "isNew": false
+  },
+  {
+    "id": 9,
+    "name": "Mockup Product 6",
+    "price": 60.00,
+    "description": "This is a description for Mockup Product 6.",
+    "image": "images/mockup.jpg",
+    "images": {
+      "primary": "images/mockup.jpg",
+      "gallery": [
+        "images/mockup.jpg",
+        "images/mockup.jpg"
+      ]
+    },
+    "category": "Music",
+    "discount": true,
+    "discountedPrice": 49.99,
+    "stock": 7,
+    "isNew": false
+  },
+  {
+    "id": 10,
+    "name": "Mockup Product 7",
+    "price": 70.00,
+    "description": "This is a description for Mockup Product 7.",
+    "image": "images/mockup.jpg",
+    "images": {
+      "primary": "images/mockup.jpg",
+      "gallery": [
+        "images/mockup.jpg",
+        "images/mockup.jpg"
+      ]
+    },
+    "category": "Games",
+    "discount": false,
+    "discountedPrice": 70.00,
+    "stock": 0,
+    "isNew": false
+  },
+  {
+    "id": 11,
+    "name": "Mockup Product 8",
+    "price": 80.00,
+    "description": "This is a description for Mockup Product 8.",
+    "image": "images/mockup.jpg",
+    "images": {
+      "primary": "images/mockup.jpg",
+      "gallery": [
+        "images/mockup.jpg",
+        "images/mockup.jpg"
+      ]
+    },
+    "category": "Movies",
+    "discount": true,
+    "discountedPrice": 69.99,
+    "stock": 30,
+    "isNew": true
+  },
+  {
+    "id": 12,
+    "name": "Mockup Product 9",
+    "price": 90.00,
+    "description": "This is a description for Mockup Product 9.",
+    "image": "images/mockup.jpg",
+    "images": {
+      "primary": "images/mockup.jpg",
+      "gallery": [
+        "images/mockup.jpg",
+        "images/mockup.jpg"
+      ]
+    },
+    "category": "Toys",
+    "discount": false,
+    "discountedPrice": 90.00,
+    "stock": 4,
+    "isNew": false
+  },
+  {
+    "id": 13,
+    "name": "Mockup Product 10",
+    "price": 100.00,
+    "description": "This is a description for Mockup Product 10.",
+    "image": "images/mockup.jpg",
+    "images": {
+      "primary": "images/mockup.jpg",
+      "gallery": [
+        "images/mockup.jpg",
+        "images/mockup.jpg"
+      ]
+    },
+    "category": "Garden",
+    "discount": true,
+    "discountedPrice": 89.99,
+    "stock": 20,
+    "isNew": false
+  },
+  {
+    "id": 14,
+    "name": "Mockup Product 11",
+    "price": 110.00,
+    "description": "This is a description for Mockup Product 11.",
+    "image": "images/mockup.jpg",
+    "images": {
+      "primary": "images/mockup.jpg",
+      "gallery": [
+        "images/mockup.jpg",
+        "images/mockup.jpg"
+      ]
+    },
+    "category": "Tools",
+    "discount": false,
+    "discountedPrice": 110.00,
+    "stock": 9,
+    "isNew": false
+  },
+  {
+    "id": 15,
+    "name": "Mockup Product 12",
+    "price": 120.00,
+    "description": "This is a description for Mockup Product 12.",
+    "image": "images/mockup.jpg",
+    "images": {
+      "primary": "images/mockup.jpg",
+      "gallery": [
+        "images/mockup.jpg",
+        "images/mockup.jpg"
+      ]
+    },
+    "category": "Grocery",
+    "discount": true,
+    "discountedPrice": 99.99,
+    "stock": 0,
+    "isNew": false
+  },
+  {
+    "id": 16,
+    "name": "Mockup Product 13",
+    "price": 130.00,
+    "description": "This is a description for Mockup Product 13.",
+    "image": "images/mockup.jpg",
+    "images": {
+      "primary": "images/mockup.jpg",
+      "gallery": [
+        "images/mockup.jpg",
+        "images/mockup.jpg"
+      ]
+    },
+    "category": "Health",
+    "discount": false,
+    "discountedPrice": 130.00,
+    "stock": 45,
+    "isNew": false
+  },
+  {
+    "id": 17,
+    "name": "Mockup Product 14",
+    "price": 140.00,
+    "description": "This is a description for Mockup Product 14.",
+    "image": "images/mockup.jpg",
+    "images": {
+      "primary": "images/mockup.jpg",
+      "gallery": [
+        "images/mockup.jpg",
+        "images/mockup.jpg"
+      ]
+    },
+    "category": "Beauty",
+    "discount": true,
+    "discountedPrice": 119.99,
+    "stock": 2,
+    "isNew": false
+  },
+  {
+    "id": 18,
+    "name": "Mockup Product 15",
+    "price": 150.00,
+    "description": "This is a description for Mockup Product 15.",
+    "image": "images/mockup.jpg",
+    "images": {
+      "primary": "images/mockup.jpg",
+      "gallery": [
+        "images/mockup.jpg",
+        "images/mockup.jpg"
+      ]
+    },
+    "category": "Pets",
+    "discount": false,
+    "discountedPrice": 150.00,
+    "stock": 18,
+    "isNew": false
+  },
+  {
+    "id": 19,
+    "name": "Mockup Product 16",
+    "price": 160.00,
+    "description": "This is a description for Mockup Product 16.",
+    "image": "images/mockup.jpg",
+    "images": {
+      "primary": "images/mockup.jpg",
+      "gallery": [
+        "images/mockup.jpg",
+        "images/mockup.jpg"
+      ]
+    },
+    "category": "Kids",
+    "discount": true,
+    "discountedPrice": 139.99,
+    "stock": 6,
+    "isNew": false
+  },
+  {
+    "id": 20,
+    "name": "Mockup Product 17",
+    "price": 170.00,
+    "description": "This is a description for Mockup Product 17.",
+    "image": "images/mockup.jpg",
+    "images": {
+      "primary": "images/mockup.jpg",
+      "gallery": [
+        "images/mockup.jpg",
+        "images/mockup.jpg"
+      ]
+    },
+    "category": "Baby",
+    "discount": false,
+    "discountedPrice": 170.00,
+    "stock": 0,
+    "isNew": false
+  },
+  {
+    "id": 21,
+    "name": "Mockup Product 18",
+    "price": 180.00,
+    "description": "This is a description for Mockup Product 18.",
+    "image": "images/mockup.jpg",
+    "images": {
+      "primary": "images/mockup.jpg",
+      "gallery": [
+        "images/mockup.jpg",
+        "images/mockup.jpg"
+      ]
+    },
+    "category": "Handmade",
+    "discount": true,
+    "discountedPrice": 159.99,
+    "stock": 35,
+    "isNew": false
+  },
+  {
+    "id": 22,
+    "name": "Mockup Product 19",
+    "price": 190.00,
+    "description": "This is a description for Mockup Product 19.",
+    "image": "images/mockup.jpg",
+    "images": {
+      "primary": "images/mockup.jpg",
+      "gallery": [
+        "images/mockup.jpg",
+        "images/mockup.jpg"
+      ]
+    },
+    "category": "Sports",
+    "discount": false,
+    "discountedPrice": 190.00,
+    "stock": 1,
+    "isNew": false
+  },
+  {
+    "id": 23,
+    "name": "Mockup Product 20",
+    "price": 200.00,
+    "description": "This is a description for Mockup Product 20.",
+    "image": "images/mockup.jpg",
+    "images": {
+      "primary": "images/mockup.jpg",
+      "gallery": [
+        "images/mockup.jpg",
+        "images/mockup.jpg"
+      ]
+    },
+    "category": "Outdoors",
+    "discount": true,
+    "discountedPrice": 179.99,
+    "stock": 11,
+    "isNew": false
   }
 ]

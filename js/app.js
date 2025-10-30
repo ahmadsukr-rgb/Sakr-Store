@@ -5,8 +5,353 @@ const config = {
   whatsappNumber: '201024496178',
 };
 
+// --- Image Helper Functions ---
+/**
+ * Generates responsive image HTML with WebP/AVIF support and fallback
+ * @param {string} src - The image source path (JPG/PNG)
+ * @param {string} alt - Alt text for the image
+ * @param {string} className - Optional CSS class for the img element
+ * @param {boolean} lazy - Whether to use lazy loading (default: true)
+ * @returns {string} HTML string for picture element with sources
+ */
+function generateResponsiveImage(src, alt = '', className = '', lazy = true) {
+  if (!src) return `<img src="" alt="${alt}" class="${className}" loading="${lazy ? 'lazy' : 'eager'}">`;
+  
+  // Extract file extension and path
+  const lastDot = src.lastIndexOf('.');
+  const basePath = lastDot > -1 ? src.substring(0, lastDot) : src;
+  const ext = lastDot > -1 ? src.substring(lastDot) : '';
+  
+  // Generate WebP and AVIF paths (assuming they exist or will be created)
+  const webpSrc = `${basePath}.webp`;
+  const avifSrc = `${basePath}.avif`;
+  
+  const loadingAttr = lazy ? 'loading="lazy"' : '';
+  
+  return `
+    <picture>
+      <source srcset="${avifSrc}" type="image/avif">
+      <source srcset="${webpSrc}" type="image/webp">
+      <img src="${src}" alt="${alt}" class="${className}" ${loadingAttr}>
+    </picture>
+  `.trim();
+}
+
+/**
+ * Creates a simple img element with lazy loading
+ * @param {string} src - The image source path
+ * @param {string} alt - Alt text for the image
+ * @param {string} className - Optional CSS class
+ * @param {boolean} lazy - Whether to use lazy loading (default: true)
+ * @returns {string} HTML string for img element
+ */
+function generateSimpleImage(src, alt = '', className = '', lazy = true) {
+  const loadingAttr = lazy ? 'loading="lazy"' : '';
+  return `<img src="${src}" alt="${alt}" class="${className}" ${loadingAttr}>`;
+}
+
+// --- Arabic Language Detection ---
+/**
+ * Detects if text contains Arabic characters
+ * @param {string} text - Text to check
+ * @returns {boolean} True if text contains Arabic characters
+ */
+function hasArabic(text) {
+  if (!text) return false;
+  // Arabic Unicode range: \u0600-\u06FF (Arabic), \u0750-\u077F (Arabic Supplement)
+  const arabicRegex = /[\u0600-\u06FF\u0750-\u077F]/;
+  return arabicRegex.test(text);
+}
+
+/**
+ * Gets the text direction based on content
+ * @param {string} text - Text to analyze
+ * @returns {string} 'rtl' for Arabic, 'ltr' otherwise
+ */
+function getTextDirection(text) {
+  return hasArabic(text) ? 'rtl' : 'ltr';
+}
+
+/**
+ * Gets the language code based on content
+ * @param {string} text - Text to analyze
+ * @returns {string} 'ar' for Arabic, 'en' otherwise
+ */
+function getLanguageCode(text) {
+  return hasArabic(text) ? 'ar' : 'en';
+}
+
+// --- Mobile Menu Management ---
+function initMobileMenu() {
+  const menuToggle = document.getElementById('menu-toggle');
+  const menuOverlay = document.getElementById('menu-overlay');
+  const sidebar = document.getElementById('category-sidebar');
+  const sidebarInner = sidebar ? sidebar.querySelector('.sidebar-inner') : null;
+  const closeButton = sidebar ? sidebar.querySelector('.close-menu') : null;
+
+  if (!menuToggle || !menuOverlay || !sidebar) return; // safety
+
+  function openMenu() {
+    document.body.classList.add('menu-open');
+    menuToggle.setAttribute('aria-expanded', 'true');
+    sidebar.setAttribute('aria-hidden', 'false');
+    // move focus into sidebar for accessibility
+    const focusable = sidebar.querySelector('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])');
+    if (focusable) focusable.focus();
+  }
+
+  function closeMenu() {
+    document.body.classList.remove('menu-open');
+    menuToggle.setAttribute('aria-expanded', 'false');
+    sidebar.setAttribute('aria-hidden', 'true');
+    menuToggle.focus();
+  }
+
+  function toggleMenu() {
+    if (document.body.classList.contains('menu-open')) {
+      closeMenu();
+    } else {
+      openMenu();
+    }
+  }
+
+  menuToggle.addEventListener('click', toggleMenu);
+  menuOverlay.addEventListener('click', closeMenu);
+  if (closeButton) closeButton.addEventListener('click', closeMenu);
+
+  // Close menu when a category is selected (on mobile)
+  const categoryList = document.getElementById('category-list');
+  if (categoryList) {
+    categoryList.addEventListener('click', () => {
+      if (window.innerWidth <= 768) closeMenu();
+    });
+  }
+
+  // Close on Escape key
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeMenu();
+  });
+
+  // Ensure menu is closed when resizing to desktop
+  window.addEventListener('resize', () => {
+    if (window.innerWidth > 768 && document.body.classList.contains('menu-open')) {
+      closeMenu();
+    }
+  });
+}
+
+// --- Mobile Search Expansion ---
+function initMobileSearch() {
+  const searchBar = document.getElementById('search-bar');
+  if (!searchBar) return;
+
+  // Expand search on mobile when clicked
+  searchBar.addEventListener('click', function() {
+    if (window.innerWidth <= 768) {
+      this.classList.add('expanded');
+    }
+  });
+
+  // Collapse when clicking outside on mobile
+  document.addEventListener('click', function(e) {
+    if (window.innerWidth <= 768 && searchBar && !searchBar.contains(e.target) && !searchBar.value) {
+      searchBar.classList.remove('expanded');
+    }
+  });
+
+  // Remove expanded class when window is resized to desktop
+  window.addEventListener('resize', () => {
+    if (window.innerWidth > 768) {
+      searchBar.classList.remove('expanded');
+    }
+  });
+}
+
+// --- Mobile Filter Sheet Management ---
+function initMobileFilterSheet() {
+  const filterBtn = document.getElementById('mobile-filter-btn');
+  const filterSheet = document.getElementById('filter-sheet');
+  const filterOverlay = document.getElementById('filter-sheet-overlay');
+  const closeBtn = document.getElementById('close-filter-sheet');
+  const applyBtn = document.getElementById('apply-filters-btn');
+  const mobileSortRadios = document.querySelectorAll('input[name="mobile-sort-radio"]');
+  const mobilePriceSlider = document.getElementById('mobile-price-slider');
+  const mobilePriceInput = document.getElementById('mobile-price-input');
+
+  if (!filterBtn || !filterSheet || !filterOverlay) return;
+
+  // Temporary state for the sheet (applied only when user clicks "Apply")
+  let tempSortOrder = currentSortOrder;
+  let tempPriceMax = currentPriceMax;
+
+  function openFilterSheet() {
+    // Sync temporary state with current state
+    tempSortOrder = currentSortOrder;
+    tempPriceMax = currentPriceMax;
+
+    // Update UI to reflect current state
+    mobileSortRadios.forEach(radio => {
+      radio.checked = radio.value === currentSortOrder;
+    });
+
+    if (mobilePriceSlider && mobilePriceInput) {
+      const maxPrice = mobilePriceSlider.max;
+      const value = currentPriceMax !== null ? currentPriceMax : maxPrice;
+      mobilePriceSlider.value = value;
+      mobilePriceInput.value = value;
+    }
+
+    // Show sheet with animation
+    filterOverlay.classList.add('active');
+    filterSheet.classList.add('active');
+    document.body.style.overflow = 'hidden'; // Prevent background scroll
+  }
+
+  function closeFilterSheet() {
+    filterOverlay.classList.remove('active');
+    filterSheet.classList.remove('active');
+    document.body.style.overflow = ''; // Restore scroll
+  }
+
+  function applyFilters() {
+    // Apply temporary state to actual state
+    currentSortOrder = tempSortOrder;
+    currentPriceMax = tempPriceMax;
+
+    // Update desktop UI if present
+    const sortOptionsEl = document.getElementById('sort-options');
+    if (sortOptionsEl) {
+      sortOptionsEl.querySelectorAll('button').forEach(btn => btn.classList.remove('active'));
+      const btn = sortOptionsEl.querySelector(`button[data-sort="${currentSortOrder}"]`);
+      if (btn) btn.classList.add('active');
+    }
+
+    const desktopPriceSlider = document.getElementById('price-slider');
+    const desktopPriceInput = document.getElementById('price-range-input');
+    if (desktopPriceSlider && desktopPriceInput) {
+      desktopPriceSlider.value = currentPriceMax;
+      desktopPriceInput.value = currentPriceMax;
+    }
+
+    // Render products with new filters
+    const productListContainer = document.getElementById('product-list-container');
+    if (productListContainer) {
+      renderProducts(productListContainer, currentSearchTerm, currentCategoryFilter, currentSortOrder, currentPriceMax);
+    }
+
+    closeFilterSheet();
+  }
+
+  // Event listeners
+  if (filterBtn) {
+    filterBtn.addEventListener('click', openFilterSheet);
+  }
+
+  if (closeBtn) {
+    closeBtn.addEventListener('click', closeFilterSheet);
+  }
+
+  if (filterOverlay) {
+    filterOverlay.addEventListener('click', closeFilterSheet);
+  }
+
+  if (applyBtn) {
+    applyBtn.addEventListener('click', applyFilters);
+  }
+
+  // Sort radio change
+  mobileSortRadios.forEach(radio => {
+    radio.addEventListener('change', (e) => {
+      if (e.target.checked) {
+        tempSortOrder = e.target.value;
+      }
+    });
+  });
+
+  // Price slider change - sync with input
+  if (mobilePriceSlider && mobilePriceInput) {
+    mobilePriceSlider.addEventListener('input', (e) => {
+      const value = Number(e.target.value);
+      tempPriceMax = value;
+      mobilePriceInput.value = value;
+    });
+    
+    // Price input change - sync with slider
+    mobilePriceInput.addEventListener('input', (e) => {
+      let value = Number(e.target.value);
+      const min = Number(mobilePriceSlider.min);
+      const max = Number(mobilePriceSlider.max);
+      
+      // Clamp value between min and max
+      if (value < min) value = min;
+      if (value > max) value = max;
+      
+      tempPriceMax = value;
+      mobilePriceSlider.value = value;
+      mobilePriceInput.value = value;
+    });
+  }
+
+  // Close on Escape key
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && filterSheet.classList.contains('active')) {
+      closeFilterSheet();
+    }
+  });
+
+  // Update mobile slider when category changes
+  window.updateMobilePriceSlider = function(maxPrice) {
+    if (mobilePriceSlider && mobilePriceInput) {
+      mobilePriceSlider.max = maxPrice;
+      mobilePriceSlider.value = maxPrice;
+      mobilePriceInput.max = maxPrice;
+      mobilePriceInput.value = maxPrice;
+      tempPriceMax = maxPrice;
+    }
+  };
+}
+
 // --- State ---
 let products = []; // Cache for product data
+
+let currentSearchTerm = ''; // New: For live search
+let currentCategoryFilter = 'Featured'; // New: Default to showing featured (new) products
+let currentSortOrder = 'default'; // 'default', 'price-asc', 'price-desc'
+let currentPriceMax = null; // Max price from the slider
+
+/**
+ * Simple debounce helper
+ * @param {Function} fn
+ * @param {number} wait
+ */
+const debounce = (fn, wait = 250) => {
+  let timeout;
+  return (...args) => {
+    clearTimeout(timeout);
+    timeout = setTimeout(() => fn(...args), wait);
+  };
+};
+
+// --- Images helpers (primary/gallery) ---
+/**
+ * Returns the primary image URL for a product, supporting the new images schema
+ * with graceful fallback to legacy `image` field.
+ * @param {object} product
+ * @returns {string}
+ */
+function getPrimaryImage(product) {
+  if (!product) return '';
+  // New schema preferred
+  if (product.images && typeof product.images === 'object') {
+    if (product.images.primary) return product.images.primary;
+    // If only gallery provided, pick the first item
+    if (Array.isArray(product.images.gallery) && product.images.gallery.length > 0) {
+      return product.images.gallery[0];
+    }
+  }
+  // Legacy fallback
+  return product.image || '';
+}
 
 // --- Cart Management ---
 
@@ -54,13 +399,64 @@ function saveCart(cart) {
  * @param {string | number} productId - The ID of the product to add.
  */
 function addToCart(productId) {
+  // Check if product is in stock
+  const product = products.find(p => p.id === parseInt(productId));
+  if (product && product.stock !== undefined && product.stock === 0) {
+    showToast('This product is out of stock');
+    return;
+  }
+  
   const cart = getCart();
   const key = String(productId);
-  cart.set(key, (cart.get(key) || 0) + 1);
+  const currentQty = cart.get(key) || 0;
+  
+  // Check if adding one more exceeds available stock
+  if (product && product.stock !== undefined && (currentQty + 1) > product.stock) {
+    showToast(`Only ${product.stock} available in stock`);
+    return;
+  }
+  
+  cart.set(key, currentQty + 1);
   saveCart(cart);
-  // A simple, non-blocking notification instead of an alert
-  showToast('Product added to cart!');
+  // Show the modern notification card
+  showToast(productId + ' added to cart');
   updateCartCounter();
+  
+  // Update button state after adding to cart
+  updateAddToCartButton(productId, currentQty + 1);
+}
+
+/**
+ * Updates the add to cart button state based on stock availability.
+ * @param {string | number} productId - The ID of the product.
+ * @param {number} cartQty - Current quantity in cart.
+ */
+function updateAddToCartButton(productId, cartQty) {
+  const product = products.find(p => p.id === parseInt(productId));
+  if (!product || product.stock === undefined) return;
+  
+  // Find all buttons for this product
+  const buttons = document.querySelectorAll(`.add-to-cart[data-product-id="${productId}"]`);
+  
+  buttons.forEach(button => {
+    const textElement = button.querySelector('.text');
+    
+    if (cartQty >= product.stock) {
+      // Disable button when cart quantity equals or exceeds stock
+      button.disabled = true;
+      button.classList.add('disabled');
+      if (textElement) {
+        textElement.textContent = 'Out of Stock';
+      }
+    } else {
+      // Enable button if there's still stock available
+      button.disabled = false;
+      button.classList.remove('disabled');
+      if (textElement) {
+        textElement.textContent = 'Add to Cart';
+      }
+    }
+  });
 }
 
 /**
@@ -72,6 +468,9 @@ function removeFromCart(productId) {
   cart.delete(String(productId));
   saveCart(cart);
   updateCartCounter();
+  
+  // Re-enable the add to cart button
+  updateAddToCartButton(productId, 0);
 }
 
 /**
@@ -87,6 +486,9 @@ function updateCartQuantity(productId, quantity) {
     cart.set(String(productId), quantity);
     saveCart(cart);
     updateCartCounter();
+    
+    // Update button state
+    updateAddToCartButton(productId, quantity);
   }
 }
 
@@ -99,6 +501,18 @@ function clearCart() {
 }
 
 // --- Product & UI Rendering ---
+
+/**
+ * Truncates text to a maximum length and adds ellipsis if needed.
+ * @param {string} text - The text to truncate.
+ * @param {number} maxLength - The maximum length of the text.
+ * @returns {string} The truncated text with ellipsis if needed.
+ */
+function truncateText(text, maxLength = 50) {
+  if (!text) return '';
+  if (text.length <= maxLength) return text;
+  return text.substring(0, maxLength).trim() + '...';
+}
 
 /**
  * Fetches products from the server.
@@ -115,50 +529,261 @@ async function fetchProducts() {
     return products;
   } catch (err) {
     console.error('Failed to load products', err);
-    return []; // Return empty on error
+    throw err; // Re-throw to handle in calling code
   }
 }
 
 /**
- * Renders product cards into a container.
- * @param {Array<object>} productList - The list of products to render.
+ * Renders a skeleton loader while products are being fetched.
+ * @param {HTMLElement} container - The element to render into.
+ * @param {number} count - Number of skeleton cards to show.
+ */
+function renderSkeletonLoader(container, count = 6) {
+  if (!container) return;
+  
+  const loaderDiv = document.createElement('div');
+  loaderDiv.className = 'skeleton-loader';
+  loaderDiv.setAttribute('aria-label', 'Loading products');
+  
+  for (let i = 0; i < count; i++) {
+    const card = document.createElement('div');
+    card.className = 'skeleton-card';
+    card.innerHTML = `
+      <div class="skeleton-image"></div>
+      <div class="skeleton-text"></div>
+      <div class="skeleton-text short"></div>
+      <div class="skeleton-text medium"></div>
+      <div class="skeleton-button"></div>
+    `;
+    loaderDiv.appendChild(card);
+  }
+  
+  container.innerHTML = '';
+  container.appendChild(loaderDiv);
+}
+
+/**
+ * Renders an empty state when no products match filters.
  * @param {HTMLElement} container - The element to render into.
  */
-function renderProducts(productList, container) {
+function renderEmptyState(container) {
+  if (!container) return;
+  
+  const emptyDiv = document.createElement('div');
+  emptyDiv.className = 'empty-state';
+  emptyDiv.setAttribute('role', 'status');
+  emptyDiv.innerHTML = `
+    <div class="empty-state-icon">
+      <i class="ri-search-line"></i>
+    </div>
+    <h2 class="empty-state-title">No Products Found</h2>
+    <p class="empty-state-message">
+      We couldn't find any products matching your current filters or search criteria.
+    </p>
+    <div class="empty-state-suggestions">
+      <h4><i class="ri-lightbulb-line"></i> Try the following:</h4>
+      <ul>
+        <li>Clear your search or try different keywords</li>
+        <li>Select a different category</li>
+        <li>Adjust the price range filter</li>
+        <li>Browse all products by selecting "All" category</li>
+      </ul>
+    </div>
+  `;
+  
+  container.innerHTML = '';
+  container.appendChild(emptyDiv);
+}
+
+/**
+ * Renders an error state when products fail to load.
+ * @param {HTMLElement} container - The element to render into.
+ * @param {Function} retryCallback - Function to call when retry button is clicked.
+ */
+function renderErrorState(container, retryCallback) {
+  if (!container) return;
+  
+  const errorDiv = document.createElement('div');
+  errorDiv.className = 'error-state';
+  errorDiv.setAttribute('role', 'alert');
+  errorDiv.innerHTML = `
+    <div class="error-state-icon">
+      <i class="ri-error-warning-line"></i>
+    </div>
+    <h2 class="error-state-title">Oops! Something Went Wrong</h2>
+    <p class="error-state-message">
+      We're having trouble loading the products. This could be due to a network issue or server problem.
+    </p>
+    <div class="error-state-details">
+      <code>Failed to load products.json</code>
+    </div>
+    <button class="retry-button" id="retry-load-btn">
+      <i class="ri-refresh-line"></i>
+      <span>Try Again</span>
+    </button>
+  `;
+  
+  container.innerHTML = '';
+  container.appendChild(errorDiv);
+  
+  // Add retry button event listener
+  const retryBtn = errorDiv.querySelector('#retry-load-btn');
+  if (retryBtn && retryCallback) {
+    retryBtn.addEventListener('click', async () => {
+      retryBtn.classList.add('loading');
+      retryBtn.querySelector('span').textContent = 'Retrying...';
+      await retryCallback();
+      retryBtn.classList.remove('loading');
+      retryBtn.querySelector('span').textContent = 'Try Again';
+    });
+  }
+}
+
+/**
+ * Renders product cards into a container, optionally filtered by category.
+ * @param {HTMLElement} container - The element to render into.
+ * @param {string} [searchTerm=''] - The search term to filter by.
+ * @param {string} [categoryFilter='All'] - The category to filter by.
+ * @param {string} [sortOrder='default'] - The sort order.
+ * @param {number|null} [priceMax=null] - The maximum price.
+ */
+function renderProducts(container, searchTerm = '', categoryFilter = 'All', sortOrder = 'default', priceMax = null) {
   if (!container) return;
   container.innerHTML = '';
   const grid = document.createElement('div');
   grid.className = 'product-grid';
 
-  productList.forEach(p => {
+  // 1. Filter by search term (name and description)
+  const lowerCaseSearchTerm = searchTerm.toLowerCase().trim();
+  let filteredProducts = products;
+  if (lowerCaseSearchTerm) {
+    filteredProducts = products.filter(p =>
+      (p.name && p.name.toLowerCase().includes(lowerCaseSearchTerm)) ||
+      (p.description && p.description.toLowerCase().includes(lowerCaseSearchTerm))
+    );
+  }
+
+  // 2. Filter by category or discounts
+  filteredProducts = filteredProducts.filter(p => {
+    if (categoryFilter === 'All') return true;
+    if (categoryFilter === 'Featured') return !!p.isNew;
+    if (categoryFilter === 'Discounts') return !!p.discount;
+    return p.category && p.category.toLowerCase() === categoryFilter.toLowerCase();
+  });
+
+  // 3. Filter by price (if a max price is set)
+  if (priceMax !== null) {
+    filteredProducts = filteredProducts.filter(p => (Number(p.price) || 0) <= priceMax);
+  }
+
+  // 4. Sort the products
+  if (sortOrder === 'price-asc') {
+    filteredProducts.sort((a, b) => (Number(a.price) || 0) - (Number(b.price) || 0));
+  } else if (sortOrder === 'price-desc') {
+    filteredProducts.sort((a, b) => (Number(b.price) || 0) - (Number(a.price) || 0));
+  }
+  // 'default' order doesn't require sorting
+
+  if (filteredProducts.length === 0) {
+    renderEmptyState(container);
+    return;
+  }
+
+  filteredProducts.forEach(p => {
     const card = document.createElement('article');
     card.className = 'product-card';
+    
+    // Detect language for product name and description
+    const nameLang = getLanguageCode(p.name);
+    const nameDir = getTextDirection(p.name);
+    const descLang = getLanguageCode(p.description);
+    const descDir = getTextDirection(p.description);
+    
+    let priceHtml = '';
+    if (p.discount) {
+      priceHtml = `
+        <span class="product-original-price no-break">EGP ${(Number(p.price) || 0).toFixed(2)}</span>
+        <span class="product-discounted-price no-break">EGP ${(Number(p.discountedPrice) || 0).toFixed(2)}</span>
+      `;
+    } else {
+      priceHtml = `<span class="product-price no-break">EGP ${(Number(p.price) || 0).toFixed(2)}</span>`;
+    }
+    
+    // Add badges for "New" and "Sale" - they can coexist
+    const newBadge = p.isNew ? '<span class="new-badge">New</span>' : '';
+    const saleBadge = p.discount ? '<span class="sale-badge">Sale</span>' : '';
+    
+    // Check current cart quantity for this product
+    const cart = getCart();
+    const cartQty = cart.get(String(p.id)) || 0;
+    
+    // Check if product is out of stock or cart is full
+    const isOutOfStock = (p.stock !== undefined && p.stock === 0) || (p.stock !== undefined && cartQty >= p.stock);
+    const buttonDisabled = isOutOfStock ? 'disabled' : '';
+    const buttonClass = isOutOfStock ? 'CartBtn add-to-cart disabled' : 'CartBtn add-to-cart';
+    const buttonText = isOutOfStock ? 'Out of Stock' : 'Add to Cart';
+    
     card.innerHTML = `
-      <img src="${p.image || ''}" alt="${p.name || 'Product image'}" class="product-image">
-      <h3>${p.name || 'Untitled'}</h3>
-      <p class="product-desc">${p.description || ''}</p>
-      <div class="product-price">$${(Number(p.price) || 0).toFixed(2)}</div>
-      <button class="add-to-cart" data-product-id="${p.id}" type="button">Add to cart</button>
+      <a href="product.html?id=${p.id}" class="product-link product-card-link" aria-label="${p.name || 'View product'}">
+        <div class="product-media">
+          ${newBadge}
+          ${saleBadge}
+          ${generateSimpleImage(getPrimaryImage(p), p.name || 'Product image', '', true)}
+        </div>
+        <h3 class="product-name" lang="${nameLang}" dir="${nameDir}">${p.name || 'Untitled'}</h3>
+        <p class="product-desc product-description" lang="${descLang}" dir="${descDir}">${truncateText(p.description)}</p>
+      </a>
+      <div class="product-card-footer">
+        <div class="product-price-block vertical-price-block">${priceHtml}</div>
+        <button class="${buttonClass}" data-product-id="${p.id}" type="button" ${buttonDisabled}>
+          <span class="IconContainer"> 
+            <svg xmlns="http://www.w3.org/2000/svg" height="1em" viewBox="0 0 576 512" fill="rgb(17, 17, 17)" class="cart"><path d="M0 24C0 10.7 10.7 0 24 0H69.5c22 0 41.5 12.8 50.6 32h411c26.3 0 45.5 25 38.6 50.4l-41 152.3c-8.5 31.4-37 53.3-69.5 53.3H170.7l5.4 28.5c2.2 11.3 12.1 19.5 23.6 19.5H488c13.3 0 24 10.7 24 24s-10.7 24-24 24H199.7c-34.6 0-64.3-24.6-70.7-58.5L77.4 54.5c-.7-3.8-4-6.5-7.9-6.5H24C10.7 48 0 37.3 0 24zM128 464a48 48 0 1 1 96 0 48 48 0 1 1 -96 0zm336-48a48 48 0 1 1 0 96 48 48 0 1 1 0-96z"></path></svg>
+          </span>
+          <p class="text">${buttonText}</p>
+        </button>
+      </div>
     `;
     grid.appendChild(card);
   });
 
   container.appendChild(grid);
 }
-
 /**
  * Renders the items in the shopping cart.
  * @param {HTMLElement} container - The cart items container.
  * @param {HTMLElement} totalSpan - The span for the total price.
  */
 async function renderCart(container, totalSpan) {
+
   const cart = getCart();
   const allProducts = await fetchProducts();
 
+  // Get empty cart state element
+  const emptyCartState = document.getElementById('empty-cart-state');
+  const subtotalSpan = document.getElementById('subtotal-price');
+  const orderForm = document.getElementById('customer-form');
+  const orderSummary = document.querySelector('.order-summary');
+
+  // Empty cart state
   if (cart.size === 0) {
-    container.innerHTML = '<p>Your cart is empty.</p>';
+    container.innerHTML = '';
+    if (emptyCartState) {
+      emptyCartState.style.display = 'flex';
+    }
     if (totalSpan) totalSpan.textContent = '0.00';
+    if (subtotalSpan) subtotalSpan.textContent = 'EGP 0.00';
+    
+    // Hide order form when cart is empty
+    if (orderForm) orderForm.style.display = 'none';
+    if (orderSummary) orderSummary.style.opacity = '0.6';
+    
     return;
+  } else {
+    if (emptyCartState) {
+      emptyCartState.style.display = 'none';
+    }
+    if (orderForm) orderForm.style.display = 'block';
+    if (orderSummary) orderSummary.style.opacity = '1';
   }
 
   container.innerHTML = ''; // Clear previous content
@@ -168,57 +793,267 @@ async function renderCart(container, totalSpan) {
     const product = allProducts.find(p => String(p.id) === id);
     if (!product) continue;
 
-    total += (Number(product.price) || 0) * qty;
+    let itemTotal = 0;
+    let priceDisplay = '';
+    let unitPrice = 0;
+    
+    if (product.discount) {
+      unitPrice = Number(product.discountedPrice) || 0;
+      itemTotal = unitPrice * qty;
+      const originalPrice = Number(product.price) || 0;
+      priceDisplay = `
+        <span class="cart-item-original-price">EGP ${originalPrice.toFixed(2)}</span>
+        <span class="cart-item-discounted-price">EGP ${unitPrice.toFixed(2)}</span>
+      `;
+    } else {
+      unitPrice = Number(product.price) || 0;
+      itemTotal = unitPrice * qty;
+      priceDisplay = `EGP ${unitPrice.toFixed(2)}`;
+    }
+    total += itemTotal;
+
+    // Get product image using the helper function
+    const productImage = getPrimaryImage(product) || 'images/placeholder.jpg';
+
+    // Check stock status
+    let stockWarning = '';
+    let canIncrease = true;
+    let canDecrease = qty > 1;
+    
+    if (product.stock !== undefined) {
+      canIncrease = qty < product.stock;
+      
+      if (qty > product.stock) {
+        stockWarning = `<p class="stock-warning error">⚠️ Only ${product.stock} available</p>`;
+      } else if (product.stock <= 5 && product.stock > 0) {
+        stockWarning = `<p class="stock-warning warning">⚠️ Only ${product.stock} left in stock</p>`;
+      } else if (product.stock === 0) {
+        stockWarning = `<p class="stock-warning out-of-stock">⛔ Out of stock</p>`;
+        canIncrease = false;
+      }
+    }
 
     const itemEl = document.createElement('div');
     itemEl.className = 'cart-item';
+    
+    // Detect language for product name
+    const nameLang = getLanguageCode(product.name);
+    const nameDir = getTextDirection(product.name);
+    
+    // Add badges for "New" and "Sale" - they can coexist
+    const newBadge = product.isNew ? '<span class="cart-new-badge">New</span>' : '';
+    const discountBadge = product.discount ? '<span class="cart-discount-badge">Sale</span>' : '';
+    
+    // Set direction on the cart item itself for proper RTL layout
+    if (nameDir === 'rtl') {
+      itemEl.setAttribute('dir', 'rtl');
+    }
+    
     itemEl.innerHTML = `
-      <span><strong>${product.name}</strong></span>
-      <span>
-        <button class="quantity-change" data-id="${id}" data-change="-1">-</button>
-        ${qty}
-        <button class="quantity-change" data-id="${id}" data-change="1">+</button>
-      </span>
-      <span>$${((Number(product.price) || 0) * qty).toFixed(2)}</span>
-      <button class="remove-item" data-id="${id}">&times;</button>
+      <div class="cart-item-image">
+        ${generateSimpleImage(productImage, product.name, '', true)}
+        ${newBadge}
+        ${discountBadge}
+      </div>
+      <div class="cart-item-info">
+        <h3 class="cart-item-name" lang="${nameLang}" dir="${nameDir}">${product.name}</h3>
+        <p class="cart-item-price">${priceDisplay}</p>
+        ${stockWarning}
+      </div>
+      <div class="cart-item-quantity">
+        <button class="quantity-change" data-id="${id}" data-change="-1" aria-label="Decrease quantity" ${!canDecrease ? 'disabled' : ''}>−</button>
+        <span class="cart-item-qty">${qty}</span>
+        <button class="quantity-change" data-id="${id}" data-change="1" aria-label="Increase quantity" ${!canIncrease ? 'disabled' : ''}>+</button>
+      </div>
+      <div class="cart-item-remove">
+        <button class="remove-item" data-id="${id}" aria-label="Remove item">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="3 6 5 6 21 6"></polyline>
+            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+            <line x1="10" y1="11" x2="10" y2="17"></line>
+            <line x1="14" y1="11" x2="14" y2="17"></line>
+          </svg>
+        </button>
+      </div>
     `;
     container.appendChild(itemEl);
   }
 
   if (totalSpan) totalSpan.textContent = total.toFixed(2);
+  if (subtotalSpan) subtotalSpan.textContent = `EGP ${total.toFixed(2)}`;
 }
 
 /**
- * Shows a simple toast notification.
- * @param {string} message The message to display.
+ * Shows a modern slide-in notification card with improved logic and animations.
+ * Ensures only one notification is shown at a time and handles proper cleanup.
+ * @param {string|number} message The message to display (product ID or "productId added to cart").
+ * @param {object} productData Optional product object to use instead of fetching.
  */
-function showToast(message) {
+async function showToast(message, productData = null) {
+  // Remove any existing notifications first
+  const existingToasts = document.querySelectorAll('.notification-card');
+  existingToasts.forEach(toast => {
+    if (toast.parentElement) {
+      toast.remove();
+    }
+  });
+  
+  // Find the product details
+  const productId = parseInt(String(message).split(' ')[0]);
+  let product = productData;
+  
+  // If product data not provided, try to find it from the global products array
+  if (!product) {
+    if (typeof products !== 'undefined' && products.length > 0) {
+      product = products.find(p => p.id === productId);
+    } else {
+      // Fetch products if not available
+      try {
+        const response = await fetch('products.json');
+        const allProducts = await response.json();
+        product = allProducts.find(p => p.id === productId);
+      } catch (error) {
+        console.error('Error fetching product for notification:', error);
+        return;
+      }
+    }
+  }
+  
+  if (!product) {
+    console.warn('Product not found for notification');
+    return;
+  }
+  
+  // Create notification element
   const toast = document.createElement('div');
-  toast.className = 'toast-notification';
-  toast.textContent = message;
-  document.body.appendChild(toast);
+  toast.className = 'notification-card';
+  toast.setAttribute('role', 'alert');
+  toast.setAttribute('aria-live', 'polite');
+  
+  // Format price display
+  let priceDisplay = '';
+  if (product.discount && product.discountedPrice) {
+    // Use the pre-calculated discounted price from the product data
+    priceDisplay = `EGP ${(Number(product.discountedPrice) || 0).toFixed(2)}`;
+  } else {
+    priceDisplay = `EGP ${(Number(product.price) || 0).toFixed(2)}`;
+  }
+  
+  toast.innerHTML = `
+    <div class="notification-wrapper">
+      <div class="notification-icon">
+        <div class="icon-cart-box">
+          <svg xmlns="http://www.w3.org/2000/svg" height="24" width="24" viewBox="0 0 576 512">
+            <path fill="currentColor" d="M0 24C0 10.7 10.7 0 24 0H69.5c22 0 41.5 12.8 50.6 32h411c26.3 0 45.5 25 38.6 50.4l-41 152.3c-8.5 31.4-37 53.3-69.5 53.3H170.7l5.4 28.5c2.2 11.3 12.1 19.5 23.6 19.5H488c13.3 0 24 10.7 24 24s-10.7 24-24 24H199.7c-34.6 0-64.3-24.6-70.7-58.5L77.4 54.5c-.7-3.8-4-6.5-7.9-6.5H24C10.7 48 0 37.3 0 24zM128 464a48 48 0 1 1 96 0 48 48 0 1 1 -96 0zm336-48a48 48 0 1 1 0 96 48 48 0 1 1 0-96z"></path>
+          </svg>
+        </div>
+      </div>
 
-  // Animate in
-  setTimeout(() => toast.classList.add('show'), 10);
-  // Remove after 3 seconds
-  setTimeout(() => {
-    toast.classList.remove('show');
-    toast.addEventListener('transitionend', () => toast.remove());
-  }, 3000);
+      <div class="notification-content">
+        <div class="notification-title-wrapper">
+          <span class="notification-title">Added to cart!</span>
+          <button class="notification-close" aria-label="Close notification">
+            <svg xmlns="http://www.w3.org/2000/svg" height="15" width="15" viewBox="0 0 384 512">
+              <path d="M342.6 150.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L192 210.7 86.6 105.4c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3L146.7 256 41.4 361.4c-12.5 12.5-12.5 32.8 0 45.3s32.8 12.5 45.3 0L192 301.3 297.4 406.6c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L237.3 256 342.6 150.6z"></path>
+            </svg>
+          </button>
+        </div>
+        <div class="notification-product">${product.name}</div>
+        <div class="notification-price">${priceDisplay}</div>
+        <button class="notification-button" type="button">
+          View cart
+          <svg class="icon" viewBox="0 0 24 24" fill="currentColor" width="18" height="18">
+            <path fill-rule="evenodd" d="M12 2.25c-5.385 0-9.75 4.365-9.75 9.75s4.365 9.75 9.75 9.75 9.75-4.365 9.75-9.75S17.385 2.25 12 2.25zm4.28 10.28a.75.75 0 000-1.06l-3-3a.75.75 0 10-1.06 1.06l1.72 1.72H8.25a.75.75 0 000 1.5h5.69l-1.72 1.72a.75.75 0 101.06 1.06l3-3z" clip-rule="evenodd"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+  `;
+  
+  // Append to body
+  document.body.appendChild(toast);
+  
+  // Dismiss function with cleanup
+  const dismissNotification = () => {
+    if (!toast.parentElement) return; // Already removed
+    
+    toast.classList.add('slideOut');
+    
+    // Remove after animation completes
+    const handleAnimationEnd = () => {
+      toast.removeEventListener('animationend', handleAnimationEnd);
+      if (toast.parentElement) {
+        toast.remove();
+      }
+    };
+    
+    toast.addEventListener('animationend', handleAnimationEnd);
+    
+    // Fallback timeout in case animation doesn't fire
+    setTimeout(() => {
+      if (toast.parentElement) {
+        toast.remove();
+      }
+    }, 500);
+  };
+
+  // Close button handler
+  const closeBtn = toast.querySelector('.notification-close');
+  if (closeBtn) {
+    closeBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      dismissNotification();
+    });
+  }
+  
+  // View cart button handler
+  const viewCartBtn = toast.querySelector('.notification-button');
+  if (viewCartBtn) {
+    viewCartBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      window.location.href = 'cart.html';
+    });
+  }
+
+  // Auto-dismiss after 5 seconds
+  const autoDismissTimer = setTimeout(() => {
+    if (toast.parentElement) {
+      dismissNotification();
+    }
+  }, 5000);
+  
+  // Clear timer if manually closed
+  toast.addEventListener('click', (e) => {
+    if (e.target.closest('.notification-close') || e.target.closest('.notification-button')) {
+      clearTimeout(autoDismissTimer);
+    }
+  });
+  
+  // Dismiss on escape key
+  const handleEscape = (e) => {
+    if (e.key === 'Escape' && toast.parentElement) {
+      dismissNotification();
+      document.removeEventListener('keydown', handleEscape);
+    }
+  };
+  
+  document.addEventListener('keydown', handleEscape);
 }
 
 /**
  * Updates the cart counter in the header.
  */
 function updateCartCounter() {
-  const counter = document.querySelector('.cart-count');
-  if (!counter) return;
+  const counters = document.querySelectorAll('.cart-count');
+  if (counters.length === 0) return;
 
   const cart = getCart();
   const totalItems = Array.from(cart.values()).reduce((sum, qty) => sum + qty, 0);
 
-  counter.textContent = `(${totalItems})`;
-  counter.style.display = totalItems > 0 ? 'inline' : 'none';
+  counters.forEach(counter => {
+    counter.textContent = `${totalItems}`;
+    counter.style.display = totalItems > 0 ? 'inline' : 'none';
+  });
 }
 
 // --- Event Handlers & Page Initializers ---
@@ -227,52 +1062,215 @@ function updateCartCounter() {
  * Initializes the main product listing page.
  */
 async function initMainPage() {
-  const container = document.getElementById('product-list-container');
-  if (!container) return;
+      const searchBarEl = document.getElementById('search-bar');
+      const productListContainer = document.getElementById('product-list-container');
+      const categoryListEl = document.getElementById('category-list');
+      const sortOptionsEl = document.getElementById('sort-options');
+      const priceSliderEl = document.getElementById('price-slider');
+      const priceInputEl = document.getElementById('price-range-input');
+    
+      if (!productListContainer || !categoryListEl) return;
+    
+      // Show skeleton loader while fetching products
+      renderSkeletonLoader(productListContainer, 6);
+      
+      // Function to update the price slider's range and value
+      const updatePriceSlider = () => {
+        // Guard clause: If slider elements don't exist, do nothing.
+        if (!priceSliderEl || !priceInputEl) return;
 
-  // Initial loading state
-  container.innerHTML = '<p>Loading products...</p>';
+        const relevantProducts = products.filter(p => {
+          if (currentCategoryFilter === 'All') return true;
+          if (currentCategoryFilter === 'Featured') return !!p.isNew;
+          if (currentCategoryFilter === 'Discounts') return !!p.discount;
+          return p.category && p.category.toLowerCase() === currentCategoryFilter.toLowerCase();
+        });
+        
+        if (relevantProducts.length === 0) {
+          priceSliderEl.min = 0;
+          priceSliderEl.max = 0;
+          priceSliderEl.value = 0;
+          priceInputEl.min = 0;
+          priceInputEl.max = 0;
+          priceInputEl.value = 0;
+          currentPriceMax = 0;
+          currentPriceMax = null; // Reset price filter
+          // Update mobile slider
+          if (window.updateMobilePriceSlider) window.updateMobilePriceSlider(0);
+        } else {
+          const maxPrice = Math.ceil(Math.max(0, ...relevantProducts.map(p => Number(p.price) || 0)));
+          priceSliderEl.max = maxPrice;
+          priceSliderEl.value = maxPrice; // Set slider to max initially
+          priceInputEl.max = maxPrice;
+          priceInputEl.value = maxPrice;
+          currentPriceMax = maxPrice; // Update state
+          // Update mobile slider
+          if (window.updateMobilePriceSlider) window.updateMobilePriceSlider(maxPrice);
+        }
+      };
+      
+      // Function to load products with error handling
+      const loadProducts = async () => {
+        try {
+          renderSkeletonLoader(productListContainer, 6);
+          await fetchProducts(); // Populate the global 'products' array
+          
+          // Populate categories sidebar
+          // Build categories: Featured, Discounts, All, then the rest
+          const categories = ['Featured', 'Discounts', 'All'];
+          const categorySet = new Set();
+          products.forEach(p => {
+            if (p.category) {
+              categorySet.add(p.category);
+            }
+          });
+          categories.push(...Array.from(categorySet));
 
-  const productList = await fetchProducts();
+          categoryListEl.innerHTML = '';
+          categories.forEach(category => {
+            const li = document.createElement('li');
+            const button = document.createElement('button');
+            button.textContent = category;
+            button.setAttribute('data-category', category);
+            
+            // Add language attributes for Arabic categories
+            if (hasArabic(category)) {
+              button.setAttribute('lang', 'ar');
+              button.setAttribute('dir', 'rtl');
+            }
+            
+            if (category === currentCategoryFilter) {
+              button.classList.add('active');
+            }
+            li.appendChild(button);
+            categoryListEl.appendChild(li);
+          });
+          
+          // Update slider and render products
+          updatePriceSlider();
+          renderProducts(productListContainer, currentSearchTerm, currentCategoryFilter, currentSortOrder, currentPriceMax);
+          
+        } catch (err) {
+          console.error('Error loading products:', err);
+          renderErrorState(productListContainer, loadProducts);
+        }
+      };
+      
+      // Initial load
+      await loadProducts();
+    
+      // Event listener for category clicks
+      categoryListEl.addEventListener('click', (e) => {
+        const target = e.target;
+        if (target.matches('button[data-category]')) {
+          const selectedCategory = target.getAttribute('data-category');
+          currentCategoryFilter = selectedCategory;
+    
+          categoryListEl.querySelectorAll('button').forEach(btn => btn.classList.remove('active'));
+          target.classList.add('active');
+    
+          // Update breadcrumb on index page
+          const breadcrumbCategory = document.getElementById('breadcrumb-category');
+          if (breadcrumbCategory) {
+            breadcrumbCategory.textContent = selectedCategory === 'All' ? 'All Products' : 
+                                              selectedCategory === 'Featured' ? 'Featured Products' :
+                                              selectedCategory === 'Discounts' ? 'Special Discounts' :
+                                              selectedCategory;
+          }
 
-  // Group products by category
-  const productsByCategory = productList.reduce((acc, product) => {
-    const category = product.category || 'Uncategorized';
-    if (!acc[category]) {
-      acc[category] = [];
-    }
-    acc[category].push(product);
-    return acc;
-  }, {});
+          // Update slider and re-render products
+          updatePriceSlider();
+          renderProducts(productListContainer, currentSearchTerm, currentCategoryFilter, currentSortOrder, currentPriceMax);
+        }
+      });
 
-  // Clear the main container once
-  container.innerHTML = '';
+      // Event listener for sort buttons (desktop)
+      if (sortOptionsEl) {
+        sortOptionsEl.addEventListener('click', (e) => {
+          const target = e.target;
+          if (target.matches('button[data-sort]')) {
+            currentSortOrder = target.getAttribute('data-sort');
 
-  // Render products for each category
-  for (const category in productsByCategory) {
-    const categorySection = document.createElement('section');
-    categorySection.className = 'category-section';
+            sortOptionsEl.querySelectorAll('button').forEach(btn => btn.classList.remove('active'));
+            target.classList.add('active');
 
-    const categoryTitle = document.createElement('h2');
-    categoryTitle.className = 'category-title';
-    categoryTitle.textContent = category;
-    categorySection.appendChild(categoryTitle);
+            // Keep mobile select in sync (if present)
+            const mobileSortEl = document.getElementById('mobile-sort');
+            if (mobileSortEl) mobileSortEl.value = currentSortOrder;
 
-    const productGridContainer = document.createElement('div');
-    // This container will be populated by renderProducts
-    renderProducts(productsByCategory[category], productGridContainer);
-    categorySection.appendChild(productGridContainer);
+            renderProducts(productListContainer, currentSearchTerm, currentCategoryFilter, currentSortOrder, currentPriceMax);
+          }
+        });
+      }
 
-    container.appendChild(categorySection);
-  }
+      // Mobile compact sort control (select) — visible only on small screens via CSS
+      const mobileSortEl = document.getElementById('mobile-sort');
+      if (mobileSortEl) {
+        // Initialize from current state
+        mobileSortEl.value = currentSortOrder || 'default';
+        mobileSortEl.addEventListener('change', (e) => {
+          const val = e.target.value;
+          currentSortOrder = val;
 
-  container.addEventListener('click', (e) => {
-    const btn = e.target.closest('.add-to-cart');
-    if (btn) {
-      const productId = btn.getAttribute('data-product-id');
-      addToCart(productId);
-    }
-  });
+          // Update desktop buttons active state if present
+          if (sortOptionsEl) {
+            sortOptionsEl.querySelectorAll('button').forEach(btn => btn.classList.remove('active'));
+            const btn = sortOptionsEl.querySelector(`button[data-sort="${val}"]`);
+            if (btn) btn.classList.add('active');
+          }
+
+          renderProducts(productListContainer, currentSearchTerm, currentCategoryFilter, currentSortOrder, currentPriceMax);
+        });
+      }
+
+      // Event listener for price slider - sync with input
+      if (priceSliderEl && priceInputEl) {
+        priceSliderEl.addEventListener('input', (e) => {
+          const value = Number(e.target.value);
+          currentPriceMax = value;
+          priceInputEl.value = value;
+        });
+        priceSliderEl.addEventListener('change', () => {
+          renderProducts(productListContainer, currentSearchTerm, currentCategoryFilter, currentSortOrder, currentPriceMax);
+        });
+        
+        // Event listener for price input - sync with slider
+        priceInputEl.addEventListener('input', (e) => {
+          let value = Number(e.target.value);
+          const min = Number(priceSliderEl.min);
+          const max = Number(priceSliderEl.max);
+          
+          // Clamp value between min and max
+          if (value < min) value = min;
+          if (value > max) value = max;
+          
+          currentPriceMax = value;
+          priceSliderEl.value = value;
+          priceInputEl.value = value;
+        });
+        priceInputEl.addEventListener('change', () => {
+          renderProducts(productListContainer, currentSearchTerm, currentCategoryFilter, currentSortOrder, currentPriceMax);
+        });
+      }
+
+      // Event listener for the search bar (debounced)
+      if (searchBarEl) {
+        const handleSearchInput = (e) => {
+          currentSearchTerm = e.target.value;
+          renderProducts(productListContainer, currentSearchTerm, currentCategoryFilter, currentSortOrder, currentPriceMax);
+        };
+        const debouncedSearch = debounce(handleSearchInput, 250); // 250ms debounce
+        searchBarEl.addEventListener('input', debouncedSearch);
+      }
+    
+      // Event listener for add to cart buttons
+      productListContainer.addEventListener('click', (e) => {
+        const btn = e.target.closest('.add-to-cart');
+        if (btn) {
+          const productId = btn.getAttribute('data-product-id');
+          addToCart(productId);
+        }
+      });
 }
 
 /**
@@ -285,18 +1283,38 @@ async function initCartPage() {
 
   await renderCart(cartContainer, totalSpan);
 
-  cartContainer.addEventListener('click', (e) => {
+  cartContainer.addEventListener('click', async (e) => {
     const target = e.target;
-    const productId = target.getAttribute('data-id');
-
-    if (target.matches('.remove-item')) {
+    
+    // Handle remove button - check if clicked element or its parent is the remove button
+    const removeBtn = target.closest('.remove-item');
+    if (removeBtn) {
+      const productId = removeBtn.getAttribute('data-id');
       removeFromCart(productId);
       renderCart(cartContainer, totalSpan); // Re-render
-    } else if (target.matches('.quantity-change')) {
-      const change = parseInt(target.getAttribute('data-change'), 10);
+      return;
+    }
+    
+    // Handle quantity change buttons
+    const quantityBtn = target.closest('.quantity-change');
+    if (quantityBtn) {
+      const productId = quantityBtn.getAttribute('data-id');
+      const change = parseInt(quantityBtn.getAttribute('data-change'), 10);
       const cart = getCart();
       const currentQty = cart.get(productId) || 0;
-      updateCartQuantity(productId, currentQty + change);
+      const newQty = currentQty + change;
+      
+      // Check stock availability if increasing quantity
+      if (change > 0) {
+        const allProducts = await fetchProducts();
+        const product = allProducts.find(p => String(p.id) === productId);
+        if (product && product.stock !== undefined && newQty > product.stock) {
+          alert(`Sorry, only ${product.stock} items available in stock.`);
+          return;
+        }
+      }
+      
+      updateCartQuantity(productId, newQty);
       renderCart(cartContainer, totalSpan); // Re-render
     }
   });
@@ -331,9 +1349,10 @@ async function initCheckoutForm() {
     for (const [id, qty] of cart.entries()) {
       const product = productMap.get(id);
       if (!product) continue;
-      const price = Number(product.price) || 0;
+      // Use discounted price if available
+      const price = product.discount ? (Number(product.discountedPrice) || 0) : (Number(product.price) || 0);
       total += price * qty;
-      lines.push(`- ${qty}x ${product.name} - $${(price * qty).toFixed(2)}`);
+      lines.push(`- ${qty}x ${product.name} - EGP ${(price * qty).toFixed(2)}`);
     }
 
     const message = [
@@ -347,7 +1366,7 @@ async function initCheckoutForm() {
       '*Order Summary:*',
       ...lines,
       '---------------------',
-      `*Total: $${total.toFixed(2)}*`,
+      `*Total: EGP ${total.toFixed(2)}*`,
       '',
       'Thank you!'
     ].join('\n');
@@ -363,10 +1382,93 @@ async function initCheckoutForm() {
   });
 }
 
+/**
+ * Simple router to initialize the correct page logic.
+ */
+function router() {
+  const path = window.location.pathname;
+
+  if (path.endsWith('/') || path.endsWith('/index.html')) {
+    initMainPage();
+  } else if (path.endsWith('/cart.html')) {
+    initCartPage();
+    initCheckoutForm(); // Assuming checkout is on the cart page
+  }
+}
+
+// --- Theme Management ---
+
+/**
+ * Applies the saved theme from localStorage or the user's system preference.
+ */
+function applyInitialTheme() {
+  const savedTheme = localStorage.getItem('theme') || 'light';
+  document.documentElement.setAttribute('data-theme', savedTheme);
+
+  const toggleBtn = document.getElementById('theme-toggle-btn');
+  if (toggleBtn) {
+    // Keep the inline SVGs and just update accessible label
+    toggleBtn.setAttribute('aria-label', savedTheme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode');
+  }
+}
+
+/**
+ * Sets up the event listener for the theme toggle button.
+ */
+function initThemeToggle() {
+  const toggleBtn = document.getElementById('theme-toggle-btn');
+  if (!toggleBtn) return;
+
+  toggleBtn.addEventListener('click', () => {
+    const currentTheme = document.documentElement.getAttribute('data-theme');
+    const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', newTheme);
+    localStorage.setItem('theme', newTheme);
+    // Icons are toggled by CSS; only update the accessible label
+    toggleBtn.setAttribute('aria-label', newTheme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode');
+  });
+}
+
 // --- App Initialization ---
 document.addEventListener('DOMContentLoaded', () => {
+  applyInitialTheme(); // Apply theme as soon as the DOM is ready
+  initThemeToggle(); // Set up the toggle button
   updateCartCounter(); // Update counter on every page load
-  initMainPage();
-  initCartPage();
-  initCheckoutForm();
+  initMobileMenu(); // Initialize mobile menu functionality
+  initMobileSearch(); // Initialize mobile search expansion
+  initMobileFilterSheet(); // Initialize mobile filter sheet
+
+  // Run the logic for the current page
+  router();
+
+  // --- Sort filter logic ---
+  const sortRadios = document.querySelectorAll('.mydict input[type="radio"]');
+  const sortDropdown = document.getElementById('mobile-sort');
+  const productListContainer = document.getElementById('product-list-container');
+
+  function updateSort(order) {
+    currentSortOrder = order;
+    renderProducts(productListContainer, currentSearchTerm, currentCategoryFilter, currentSortOrder, currentPriceMax);
+    // Update radio checked state
+    sortRadios.forEach(r => { r.checked = r.value === order; });
+    // Update dropdown value
+    if (sortDropdown) sortDropdown.value = order;
+  }
+
+  // Desktop radio buttons
+  sortRadios.forEach(radio => {
+    radio.addEventListener('change', e => {
+      if (radio.checked) updateSort(radio.value);
+    });
+  });
+
+  // Mobile dropdown
+  if (sortDropdown) {
+    sortDropdown.addEventListener('change', e => {
+      updateSort(sortDropdown.value);
+    });
+  }
+
+  // Initial sync
+  updateSort(currentSortOrder);
 });
